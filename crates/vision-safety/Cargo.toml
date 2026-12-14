@@ -1,0 +1,19 @@
+[package]
+name = "vision-safety"
+version = "0.1.0"
+description = "Vision's shield: limits with sourced defaults, per-tick checks, trajectory preflight, watchdog, stop profile, and the arm type-state. Pure logic: no threads, no clocks, no I/O."
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror = "2.0.21"
+ur-kinematics = { path = "../ur-kinematics" }
+vision-types = { path = "../vision-types" }
+
+[dev-dependencies]
+proptest = "1.12"
+trybuild = "1.0.126"
+
+[lints]
+workspace = true

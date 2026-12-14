@@ -1,0 +1,23 @@
+[package]
+name = "ur-kinematics"
+version = "0.1.0"
+description = "Universal Robots kinematics (UR5e, UR10e, CB3 UR5): DH forward kinematics, geometric Jacobian, analytic and damped-least-squares IK. No I/O, no allocation."
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam = "0.33"
+
+[dev-dependencies]
+allocation-counter = "0.8.1"
+criterion = "0.8"
+proptest = "1.12"
+serde_json = "1.0"
+
+[[bench]]
+name = "kinematics"
+harness = false
+
+[lints]
+workspace = true

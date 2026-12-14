@@ -1,0 +1,25 @@
+[package]
+name = "vision-telemetry"
+description = "Robot data to Rerun: sinks, entity paths, the robot visual model and the blueprint."
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rerun = { version = "=0.43.2", default-features = false, features = ["sdk", "glam", "server"] }
+thiserror = "2.0.21"
+ur-kinematics = { path = "../ur-kinematics" }
+vision-mjcf = { path = "../vision-mjcf" }
+vision-station = { path = "../vision-station" }
+vision-types = { path = "../vision-types" }
+
+[dev-dependencies]
+re_chunk = "=0.43.2"
+re_log_encoding = { version = "=0.43.2", features = ["decoder"] }
+re_log_msg = "=0.43.2"
+re_log_types = "=0.43.2"
+tempfile = "3.27.0"
+
+[lints]
+workspace = true

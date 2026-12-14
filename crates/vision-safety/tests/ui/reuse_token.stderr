@@ -1,0 +1,9 @@
+error[E0382]: use of moved value: `token`
+  --> tests/ui/reuse_token.rs:13:24
+   |
+11 |     let token = ArmToken::simulation();
+   |         ----- move occurs because `token` has type `ArmToken`, which does not implement the `Copy` trait
+12 |     let _a = new().arm(token, q);
+   |                        ----- value moved here
+13 |     let _b = new().arm(token, q);
+   |                        ^^^^^ value used here after move

@@ -1,0 +1,19 @@
+[package]
+name = "vision-console"
+description = "Vision's operator console: egui panels around the embedded Rerun viewer (M1 §5.7, decisions 0002, 0006)."
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow = "1"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", default-features = false, features = ["rt", "sync", "macros"] }
+vision-viewer = { path = "../vision-viewer" }
+
+[dev-dependencies]
+egui_kittest = { version = "=0.37.0", default-features = false }
+
+[lints]
+workspace = true

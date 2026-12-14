@@ -1,0 +1,72 @@
+// Shared types of Vision's gRPC API (M1 §5.5). Every value is SI: metres, radians, seconds, m/s and rad/s. Clients
+// convert for display.
+syntax = "proto3";
+
+package vision.v1;
+
+// No arguments, or no answer.
+message Empty {}
+
+// Names one arm of the station.
+message ArmRef {
+  // The arm's id in the station, for example `ur5e-3`.
+  string arm = 1;
+}
+
+// A rigid transform, as `vision_types::Pose`: the child frame's pose in the parent frame.
+message Pose {
+  // The child frame's origin in the parent frame, in metres: exactly 3 values, x, y, z.
+  repeated double translation = 1;
+  // The child frame's orientation, a unit quaternion: exactly 4 values, qx, qy, qz, qw (unitless).
+  repeated double rotation = 2;
+}
+
+// One value per joint, in RTDE order: base, shoulder, elbow, wrist 1, wrist 2, wrist 3.
+message Joints {
+  // Exactly 6 values: radians for positions, rad/s for velocities, as the field holding them says.
+  repeated double values = 1;
+}
+
+// Where a value came from (the conventions' data provenance). Never defaulted: unspecified is refused.
+enum Source {
+  // Not set: refused by every receiver.
+  SOURCE_UNSPECIFIED = 0;
+  // From hardware, and only from hardware.
+  SOURCE_MEASURED = 1;
+  // From the simulator or the twin.
+  SOURCE_SIMULATED = 2;
+  // What was sent to a backend.
+  SOURCE_COMMANDED = 3;
+  // A proposed or approved plan.
+  SOURCE_PLANNED = 4;
+  // Perception or model output.
+  SOURCE_ESTIMATED = 5;
+}
+
+// The kind of backend an arm runs on (M1 §5.2).
+enum BackendKind {
+  // Not set.
+  BACKEND_KIND_UNSPECIFIED = 0;
+  // Vision's kinematic simulator.
+  BACKEND_KIND_SIM = 1;
+  // The MuJoCo twin (M4).
+  BACKEND_KIND_TWIN = 2;
+  // A real arm over RTDE (M3).
+  BACKEND_KIND_RTDE = 3;
+}
+
+// What an arm is doing.
+enum MotionState {
+  // Not known: the controls treat it as stale.
+  MOTION_STATE_UNSPECIFIED = 0;
+  // At rest, accepting commands.
+  MOTION_STATE_IDLE = 1;
+  // A jog is open.
+  MOTION_STATE_JOGGING = 2;
+  // A MoveJ, MoveL or home is running.
+  MOTION_STATE_MOVING = 3;
+  // Decelerating to a stop.
+  MOTION_STATE_STOPPING = 4;
+  // Stopped on a fault; the message says why.
+  MOTION_STATE_FAULT = 5;
+}

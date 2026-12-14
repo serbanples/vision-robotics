@@ -1,0 +1,20 @@
+[package]
+name = "vision-viewer"
+description = "Vision's viewer: Rerun's viewer at exactly the SDK's version, embedded in an egui app (decision 0005)."
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow = "1"
+re_build_info = { version = "=0.43.2", default-features = false }
+re_viewer = { version = "=0.43.2", default-features = false }
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", default-features = false, features = ["rt-multi-thread"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[lints]
+workspace = true

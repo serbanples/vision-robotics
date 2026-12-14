@@ -1,0 +1,176 @@
+// The station and its live state (M1 §5.5).
+syntax = "proto3";
+
+package vision.v1;
+
+import "vision/v1/types.proto";
+
+// What the station is, and what it is doing.
+service Station {
+  // The station's arms, frames, limits and equipment.
+  rpc GetStation(Empty) returns (StationInfo);
+  // The latest state, at most `max_rate_hz`: latest-value, so a slow client skips states and never queues them.
+  rpc WatchState(WatchRequest) returns (stream StationState);
+  // Every event in order, each with its seq. Reconnect with `since_seq` to resume.
+  rpc WatchEvents(WatchRequest) returns (stream Event);
+}
+
+// What to watch.
+message WatchRequest {
+  // WatchEvents: resume after this seq (0 for the events still kept). Unused by WatchState.
+  uint64 since_seq = 1;
+  // WatchState: the most states per second (0 for the server's 60 Hz). Unused by WatchEvents.
+  double max_rate_hz = 2;
+}
+
+// The station's fixed description.
+message StationInfo {
+  // The station's name.
+  string name = 1;
+  // Every arm.
+  repeated ArmInfo arms = 2;
+  // Every piece of fixed equipment.
+  repeated EquipmentInfo equipment = 3;
+}
+
+// One arm's fixed description.
+message ArmInfo {
+  // The arm's id.
+  string id = 1;
+  // The model: `ur5e` or `ur10e`.
+  string model = 2;
+  // The backend it runs on.
+  BackendKind backend = 3;
+  // The source of its state: simulated or measured.
+  Source source = 4;
+  // The base frame in the world frame (`T_world_base`).
+  Pose t_world_base = 5;
+  // The tool flange to the TCP (`T_flange_tcp`).
+  Pose t_flange_tcp = 6;
+  // The home pose, in radians.
+  Joints home = 7;
+  // Lower joint limits, in radians.
+  Joints limit_min = 8;
+  // Upper joint limits, in radians.
+  Joints limit_max = 9;
+  // Joint speed caps, in rad/s.
+  Joints max_velocity = 10;
+  // Joint acceleration caps, in rad/s².
+  Joints max_acceleration = 11;
+}
+
+// One piece of fixed equipment.
+message EquipmentInfo {
+  // Its id.
+  string id = 1;
+  // Its name, as the station archive gives it.
+  string name = 2;
+}
+
+// The station's state at one moment.
+message StationState {
+  // Counts up by one per state the server makes; a client sees gaps when it skips states.
+  uint64 seq = 1;
+  // Every arm.
+  repeated ArmSnapshot arms = 2;
+  // The pairs in contact now.
+  repeated CollisionPair collisions = 3;
+}
+
+// One arm's latest state.
+message ArmSnapshot {
+  // The arm's id.
+  string arm = 1;
+  // The backend it runs on.
+  BackendKind backend = 2;
+  // Where `q`, `qd` and the poses came from.
+  Source source = 3;
+  // The age of the state when it was sent, in seconds.
+  double freshness_s = 4;
+  // Whether the arm accepts motion.
+  bool armed = 5;
+  // What it is doing.
+  MotionState motion = 6;
+  // The command it is running, or 0.
+  uint64 active_command_id = 7;
+  // Joint positions, in radians.
+  Joints q = 8;
+  // Joint velocities, in rad/s.
+  Joints qd = 9;
+  // The TCP in the world frame.
+  Pose tcp_world = 10;
+  // The TCP in the arm's base frame.
+  Pose tcp_base = 11;
+  // The gripper.
+  Gripper gripper = 12;
+  // The current speed scale, a fraction from 0 to 1.
+  double speed_scale = 13;
+  // The last time the shield or the guard changed a target, as a sentence, or empty.
+  string last_intervention = 14;
+  // A sentence about the arm's state, or empty.
+  string message = 15;
+}
+
+// The gripper (in M1, state only).
+message Gripper {
+  // Open, closed or unknown.
+  GripperState state = 1;
+  // The opening, in metres.
+  double width = 2;
+}
+
+// Whether the gripper is open.
+enum GripperState {
+  // Not known.
+  GRIPPER_STATE_UNSPECIFIED = 0;
+  // Open.
+  GRIPPER_STATE_OPEN = 1;
+  // Closed.
+  GRIPPER_STATE_CLOSED = 2;
+}
+
+// Two shapes in contact.
+message CollisionPair {
+  // The first shape, for example `ur5e-3/link4`.
+  string a = 1;
+  // The second shape, for example `equipment/conveyor-3`.
+  string b = 2;
+  // Whether the pair was already in contact when the motion started (listed, not blocking).
+  bool preexisting = 3;
+}
+
+// Something that happened.
+message Event {
+  // Counts up by one per event.
+  uint64 seq = 1;
+  // Wall-clock time, in nanoseconds since the Unix epoch (UTC).
+  int64 unix_ns = 2;
+  // What kind of event.
+  EventKind kind = 3;
+  // The arm, or empty for the station.
+  string arm = 4;
+  // A sentence a person can act on.
+  string message = 5;
+}
+
+// The kinds of event.
+enum EventKind {
+  // Not set.
+  EVENT_KIND_UNSPECIFIED = 0;
+  // A session opened or closed.
+  EVENT_KIND_SESSION = 1;
+  // A lease was acquired, released or expired.
+  EVENT_KIND_LEASE = 2;
+  // A jog opened or ended.
+  EVENT_KIND_JOG = 3;
+  // A MoveJ, MoveL or home started or ended.
+  EVENT_KIND_MOTION = 4;
+  // A command was refused.
+  EVENT_KIND_REFUSED = 5;
+  // A STOP.
+  EVENT_KIND_STOP = 6;
+  // A new collision pair.
+  EVENT_KIND_COLLISION = 7;
+  // A fault.
+  EVENT_KIND_FAULT = 8;
+}

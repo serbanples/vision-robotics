@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Crates allowed to opt out of the workspace lints (and so of `unsafe_code = "forbid"`), each with the decision record
+# that allows it: `crate-name = "docs/decisions/NNNN-title.md"`. `cargo xtask check` enforces this. Empty until M4.
+[workspace.metadata.vision.unsafe-allowlist]
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+lto = "thin"

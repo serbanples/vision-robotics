@@ -1,0 +1,93 @@
+// Sessions and control leases (M1 §5.5). Calls other than `Open` carry the session in the `vision-session-id`
+// metadata; in LAN mode every call also carries `authorization: Bearer <token>`.
+syntax = "proto3";
+
+package vision.v1;
+
+import "vision/v1/types.proto";
+
+// Who is connected, and who controls which arm.
+service Session {
+  // Opens a session for an operator or a program.
+  rpc Open(OpenRequest) returns (OpenReply);
+  // Keeps the session alive and renews its leases: one ping per period, one pong per ping.
+  rpc Heartbeat(stream SessionPing) returns (stream SessionPong);
+  // Asks for the exclusive control lease on an arm. Only the holder can move the arm; anyone can stop it.
+  rpc AcquireLease(LeaseRequest) returns (LeaseReply);
+  // Gives a lease back.
+  rpc ReleaseLease(LeaseRequest) returns (Empty);
+}
+
+// The kind of client opening a session.
+enum ClientKind {
+  // Not set: refused.
+  CLIENT_KIND_UNSPECIFIED = 0;
+  // The operator console.
+  CLIENT_KIND_CONSOLE = 1;
+  // An MCP client (M2).
+  CLIENT_KIND_MCP = 2;
+  // An agent (M6).
+  CLIENT_KIND_AGENT = 3;
+  // A test or a script.
+  CLIENT_KIND_TOOL = 4;
+}
+
+// Opens a session.
+message OpenRequest {
+  // The person or program, shown to other sessions, for example `serban`.
+  string operator = 1;
+  // The kind of client.
+  ClientKind kind = 2;
+}
+
+// The new session.
+message OpenReply {
+  // The session's id: send it as `vision-session-id` on every later call.
+  string session_id = 1;
+  // How long a lease lives after the last heartbeat, in seconds (2 s in M1).
+  double lease_ttl_s = 2;
+  // How often to send a heartbeat, in seconds.
+  double heartbeat_period_s = 3;
+}
+
+// One heartbeat.
+message SessionPing {
+  // Counts up from 1; the pong echoes it.
+  uint64 seq = 1;
+}
+
+// The answer to a heartbeat.
+message SessionPong {
+  // The ping's seq.
+  uint64 seq = 1;
+  // Every lease on the station, held by any session.
+  repeated Lease leases = 2;
+}
+
+// A control lease.
+message Lease {
+  // The arm.
+  string arm = 1;
+  // The operator of the session holding it.
+  string holder = 2;
+  // Whether this session holds it.
+  bool mine = 3;
+  // Time left before it expires without a heartbeat, in seconds.
+  double expires_in_s = 4;
+}
+
+// Asks for, or gives back, an arm's lease.
+message LeaseRequest {
+  // The arm.
+  string arm = 1;
+}
+
+// Whether the lease was granted.
+message LeaseReply {
+  // True if this session now holds the lease.
+  bool granted = 1;
+  // The lease as it stands: on a refusal, who holds it.
+  Lease lease = 2;
+  // On a refusal, a sentence that says why.
+  string message = 3;
+}

@@ -1,0 +1,211 @@
+// Moving and stopping arms (M1 §5.5). Every call needs the arm's lease, except Stop.
+syntax = "proto3";
+
+package vision.v1;
+
+import "vision/v1/types.proto";
+
+// Motion commands.
+service Control {
+  // A jog, open for as long as the stream is: first a JogStart, then a JogHeartbeat every 80 ms. The jog ends when
+  // the stream closes, after 250 ms without a heartbeat, or on any stop rule; the result says why.
+  rpc Jog(stream JogInput) returns (JogResult);
+  // Moves in joint space; returns when done, stopped or refused.
+  rpc MoveJ(MoveJRequest) returns (MotionResult);
+  // Moves in a straight line; returns when done, stopped or refused.
+  rpc MoveL(MoveLRequest) returns (MotionResult);
+  // Moves to the arm's home pose (a MoveJ).
+  rpc Home(ArmRef) returns (MotionResult);
+  // Stops one arm or all of them. Never needs a lease, never waits behind another command.
+  rpc Stop(StopRequest) returns (StopReply);
+  // Sets the global speed scale.
+  rpc SetSpeedScale(SpeedScale) returns (Empty);
+  // Saves a named pose for an arm.
+  rpc SavePose(SavePoseRequest) returns (Empty);
+  // An arm's saved poses.
+  rpc ListPoses(ArmRef) returns (PoseList);
+  // Sim only: puts every arm back at home.
+  rpc ResetSim(Empty) returns (Empty);
+}
+
+// One message of a jog stream.
+message JogInput {
+  // A start, then heartbeats.
+  oneof input {
+    // The first message: what to jog.
+    JogStart start = 1;
+    // Every later message: the key is still held.
+    JogHeartbeat heartbeat = 2;
+  }
+}
+
+// What to jog.
+message JogStart {
+  // The arm.
+  string arm = 1;
+  // The frame of a Cartesian jog: `world`, `base/<arm>` or `tcp/<arm>`. Unused by a joint jog.
+  string frame = 2;
+  // The axis.
+  JogAxis axis = 3;
+  // For JOG_AXIS_JOINT: the joint, 0 (base) to 5 (wrist 3).
+  uint32 joint = 4;
+  // -1 or +1.
+  sint32 direction = 5;
+  // The speed: m/s for X, Y and Z; rad/s for Rx, Ry, Rz and a joint.
+  double speed = 6;
+}
+
+// The jog axes.
+enum JogAxis {
+  // Not set: refused.
+  JOG_AXIS_UNSPECIFIED = 0;
+  // Translation along X.
+  JOG_AXIS_X = 1;
+  // Translation along Y.
+  JOG_AXIS_Y = 2;
+  // Translation along Z.
+  JOG_AXIS_Z = 3;
+  // Rotation about X.
+  JOG_AXIS_RX = 4;
+  // Rotation about Y.
+  JOG_AXIS_RY = 5;
+  // Rotation about Z.
+  JOG_AXIS_RZ = 6;
+  // One joint (`JogStart.joint`).
+  JOG_AXIS_JOINT = 7;
+}
+
+// The key is still held.
+message JogHeartbeat {
+  // Counts up from 1.
+  uint64 seq = 1;
+}
+
+// Why a jog ended.
+message JogResult {
+  // The reason.
+  StopReason reason = 1;
+  // A sentence a person can act on.
+  string message = 2;
+}
+
+// Why a motion ended or was refused.
+enum StopReason {
+  // Not set.
+  STOP_REASON_UNSPECIFIED = 0;
+  // The motion finished, or the jog's stream closed.
+  STOP_REASON_DONE = 1;
+  // No jog heartbeat for 250 ms.
+  STOP_REASON_HEARTBEAT_LOST = 2;
+  // A scheduling gap over 100 ms.
+  STOP_REASON_GAP = 3;
+  // A STOP.
+  STOP_REASON_STOPPED = 4;
+  // The lease was lost.
+  STOP_REASON_LEASE_LOST = 5;
+  // A joint would exceed its speed cap (a singularity).
+  STOP_REASON_SINGULARITY = 6;
+  // A joint limit.
+  STOP_REASON_JOINT_LIMIT = 7;
+  // The workspace limit.
+  STOP_REASON_WORKSPACE = 8;
+  // A new collision pair.
+  STOP_REASON_COLLISION = 9;
+  // No IK solution, or a discontinuous one.
+  STOP_REASON_UNREACHABLE = 10;
+  // Refused before starting (no lease, bad arguments, preflight).
+  STOP_REASON_REFUSED = 11;
+  // A fault in the backend.
+  STOP_REASON_FAULT = 12;
+}
+
+// A move in joint space.
+message MoveJRequest {
+  // The arm.
+  string arm = 1;
+  // The target, in radians.
+  Joints target = 2;
+  // The fraction of the joint speed and acceleration caps, above 0 and at most 1.
+  double speed_fraction = 3;
+}
+
+// A straight-line move.
+message MoveLRequest {
+  // The arm.
+  string arm = 1;
+  // The TCP target, in `frame`.
+  Pose target = 2;
+  // The target's frame: `world` or `base/<arm>`.
+  string frame = 3;
+  // The fraction of the TCP speed and acceleration caps, above 0 and at most 1.
+  double speed_fraction = 4;
+}
+
+// How a MoveJ, MoveL or home ended.
+message MotionResult {
+  // The command's id, as `ArmSnapshot.active_command_id` showed it.
+  uint64 command_id = 1;
+  // Why it ended: STOP_REASON_DONE when it arrived.
+  StopReason reason = 2;
+  // A sentence a person can act on.
+  string message = 3;
+  // For a refused MoveL or MoveJ: the first sample that failed.
+  Refusal refusal = 4;
+}
+
+// The first sample of a path that failed its preflight.
+message Refusal {
+  // The sample's index along the path.
+  uint32 sample = 1;
+  // The distance along the path to the sample, in metres (radians for a MoveJ).
+  double distance = 2;
+  // Why the sample failed.
+  StopReason reason = 3;
+}
+
+// What to stop.
+message StopRequest {
+  // One arm, or all of them.
+  oneof target {
+    // One arm.
+    string arm = 1;
+    // Every arm.
+    Empty all = 2;
+  }
+}
+
+// The arms the STOP reached.
+message StopReply {
+  // The arms told to stop.
+  repeated string arms = 1;
+}
+
+// The global speed scale.
+message SpeedScale {
+  // A fraction from 0 to 1 that multiplies every limit-derived speed.
+  double fraction = 1;
+}
+
+// Saves a pose.
+message SavePoseRequest {
+  // The arm.
+  string arm = 1;
+  // The pose's name.
+  string name = 2;
+  // The joints, in radians; unset saves the arm's current joints.
+  Joints q = 3;
+}
+
+// An arm's saved poses.
+message PoseList {
+  // Every pose, by name.
+  repeated SavedPose poses = 1;
+}
+
+// A named pose.
+message SavedPose {
+  // The name.
+  string name = 1;
+  // The joints, in radians.
+  Joints q = 2;
+}

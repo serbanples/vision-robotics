@@ -1,0 +1,15 @@
+error[E0382]: borrow of moved value: `armed`
+  --> tests/ui/servo_after_stop.rs:13:5
+   |
+11 |     let mut armed = arm.arm(ArmToken::simulation(), q).unwrap();
+   |         --------- move occurs because `armed` has type `Arm<Armed>`, which does not implement the `Copy` trait
+12 |     let _stopped = armed.stop();
+   |                          ------ `armed` moved due to this method call
+13 |     armed.servo(&q, 0.002);
+   |     ^^^^^ value borrowed here after move
+   |
+note: `vision_safety::Arm::<vision_safety::Armed>::stop` takes ownership of the receiver `self`, which moves `armed`
+  --> src/arm.rs
+   |
+   |     pub fn stop(self) -> (Arm<Monitoring>, StopRamp) {
+   |                 ^^^^

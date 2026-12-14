@@ -1,0 +1,6 @@
+[alias]
+xtask = "run --package xtask --quiet --"
+
+[build]
+# The dev Mac has 8 GB of memory; more parallel rustc jobs than this run out of it on large crates.
+jobs = 4

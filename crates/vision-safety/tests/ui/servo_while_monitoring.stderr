@@ -1,0 +1,7 @@
+error[E0599]: no method named `servo` found for struct `Arm<Monitoring>` in the current scope
+  --> tests/ui/servo_while_monitoring.rs:10:9
+   |
+10 |     arm.servo(&[0.0; 6], 0.002);
+   |         ^^^^^ method not found in `Arm<Monitoring>`
+   |
+   = note: the method was found for `Arm<Armed>`

@@ -1,0 +1,23 @@
+[package]
+name = "vision-vcmx"
+version = "0.1.0"
+description = "Reads a Visual Components station archive (.vcmx): the zip archive, the .rsc record tree, the layout model, and the station with its joint chains mapped to UR DH kinematics. Data only: nothing in an archive is ever executed."
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+crc32fast = "1.5.6"
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+serde_json = { version = "1.0.154", features = ["float_roundtrip", "preserve_order"] }
+sha2 = "0.11.3"
+thiserror = "2.0.21"
+ur-kinematics = { path = "../ur-kinematics" }
+vision-types = { path = "../vision-types" }
+
+[dev-dependencies]
+proptest = "1.12"
+toml = "1.2.3"
+
+[lints]
+workspace = true

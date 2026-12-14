@@ -1,0 +1,20 @@
+[package]
+name = "vision-mjcf"
+version = "0.1.0"
+description = "Reads MuJoCo MJCF robot models (Menagerie's UR arms) into a body tree: bodies, hinge joints, visual and collision geoms, sites. Data only."
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam = "0.33"
+roxmltree = "0.21.2"
+thiserror = "2.0.21"
+
+[dev-dependencies]
+serde_json = "1.0"
+proptest = "1.12"
+ur-kinematics = { path = "../ur-kinematics" }
+
+[lints]
+workspace = true
